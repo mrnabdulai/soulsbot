@@ -2,15 +2,15 @@
 
   python3 bot.py check          read-only: is the agent up, what can it see?
   python3 bot.py fight          take the pad, fight the nearest boss, give the pad back
-  python3 bot.py fight --no-ai  the same without GPT-6 Luna
+  python3 bot.py fight --no-ai  the same without Jev
   python3 bot.py sim            simulated fights: tests the logic, not the game
 """
 import json, math, os, random, re, socket, struct, sys, threading, time, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOST = os.environ.get("PS5_HOST", "")          # your console's address on your network
-ENV = f"{HERE}/.env"                            # OPENAI_API_KEY=..., unless it is already in the environment
-MODEL, NAME, KEY = "gpt-6-luna", "Luna", "OPENAI_API_KEY"
+ENV = f"{HERE}/.env"                            # OPENROUTER_API_KEY=..., unless it is already in the environment
+MODEL, NAME, KEY = "typesafe/jev-1.14", "Jev", "OPENROUTER_API_KEY"
 HITS = json.load(open(f"{HERE}/hits.example.json"))      # c0001: an invented boss for the tests and the simulation
 if os.path.exists(f"{HERE}/hits.json"): HITS.update(json.load(open(f"{HERE}/hits.json")))      # made from your own copy by tools/extract_hits.py
 LEARN = f"{HERE}/lessons.json"
@@ -229,23 +229,22 @@ def secret(name):
 
 
 class Strategist(threading.Thread):
-    """GPT-6 Luna picks the plan every few seconds. Slow or offline: the last plan stands."""
-    SCHEMA = {"type": "json_schema", "name": "plan", "strict": True, "schema": {"type": "object", "additionalProperties": False,
-              "required": ["plan"], "properties": {"plan": {"type": "string", "enum": list(PLANS)}}}}
+    """Jev (TypeSafe's decision model, through OpenRouter) picks the plan every few seconds. Slow or offline: the last plan stands."""
+    QUESTION = {"type": "choice", "instructions": "Which plan should the fighter follow right now in this Dark Souls III boss fight? A reflex system does the dodging.", "criteria": {
+        "aggressive": "Long combos, heals late. For above 70% health with no recent hits, or when the boss is nearly dead.",
+        "balanced": "Medium combos. For everything in between.",
+        "safe": "Short combos in sure openings, heals early. Drags the fight out and costs flasks: only below 40% health or after two hits taken in the last 15 seconds."}}
 
     def __init__(self, fighter):
         super().__init__(daemon=True); self.f = fighter; self.state = None; self.stop = False; self.calls = self.fails = 0
         self.key = secret(KEY)
 
     def ask(self, facts):
-        body = {"model": MODEL, "reasoning": {"effort": "none"}, "service_tier": "priority", "max_output_tokens": 100, "text": {"format": self.SCHEMA},
-                "instructions": "You set the plan for a Dark Souls III boss fight; a reflex system does the dodging. aggressive: long combos, heals late. "
-                                "balanced: medium combos. safe: short combos in sure openings, heals early. Safe drags the fight out and costs flasks: use it only below 40% health or after two hits taken in the last 15 seconds. "
-                                "Aggressive when above 70% health with no recent hits, or when the boss is nearly dead. Balanced otherwise.", "input": json.dumps(facts)}
-        q = urllib.request.Request("https://api.openai.com/v1/responses", json.dumps(body).encode(),
+        q = urllib.request.Request("https://openrouter.ai/api/v1/decisions", json.dumps({"model": MODEL, "state": facts, "questions": {"plan": self.QUESTION}}).encode(),
                                    {"Authorization": "Bearer " + self.key, "Content-Type": "application/json"})
-        d = json.load(urllib.request.urlopen(q, timeout=6))
-        return json.loads(next(c["text"] for o in d["output"] if o["type"] == "message" for c in o["content"]))["plan"]
+        p = json.load(urllib.request.urlopen(q, timeout=6))["answers"]["plan"]["choice"]
+        if p not in PLANS: raise ValueError(p)
+        return p
 
     def run(self):
         while not self.stop:

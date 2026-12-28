@@ -2,7 +2,9 @@
 
 An AI that fights Dark Souls III bosses on a real PS5. It reads the fight from the console's live memory, a language model picks the strategy, and a reflex loop dodges and attacks through a virtual controller.
 
-It has beaten **Soul of Cinder**, the final boss, twice.
+**This is the `jev` branch: Jev, TypeSafe's decision model, picks the strategy. It has not been used in a real fight yet.** The wins below were played with GPT-6 Luna, on [`main`](../../tree/main).
+
+The bot has beaten **Soul of Cinder**, the final boss, twice.
 
 | | Win 1 | Win 2 (filmed) |
 |---|---|---|
@@ -69,7 +71,7 @@ The agent has no password: while it runs, anyone on your network can read the co
 
    No game files or data extracted from them are in this repository.
 
-3. Copy `.env.example` to `.env` and add your API key.
+3. Copy `.env.example` to `.env` and add your [OpenRouter](https://openrouter.ai) key.
 
 ## Use
 
