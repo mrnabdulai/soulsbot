@@ -17,19 +17,15 @@ It lost the first seven tries. Between tries, the log of each fight was used to 
 ## How it works
 
 ```mermaid
-flowchart LR
-    subgraph PS5
-        G[Dark Souls III]
-        A[agent.elf]
-    end
-    subgraph Computer
-        R["Reflexes<br/>about 50 times a second<br/>roll, hit, drink or walk"]
-        M["Strategy model<br/>about every 3 seconds<br/>aggressive, balanced or safe"]
-    end
+flowchart TB
+    G["<b>Dark Souls III</b><br/>on the PS5"]
+    A["<b>agent.elf</b><br/>on the PS5"]
+    R["<b>Reflexes</b>, on the computer<br/>50 times a second: roll, hit, drink or walk"]
+    M["<b>Strategy model</b><br/>every 3 seconds: aggressive, balanced or safe"]
     G -- live memory --> A
+    A -- virtual controller --> G
     A -- "health, positions, his attack" --> R
     R -- buttons --> A
-    A -- virtual controller --> G
     R -- "health, recent hits" --> M
     M -- plan --> R
 ```
