@@ -14,17 +14,22 @@ It lost the first seven tries. Between tries, the log of each fight was used to 
 
 ## How it works
 
-```
-PS5                                    Computer
-┌──────────────────────┐    UDP    ┌───────────────────────────────────┐
-│ agent.elf            │ ────────> │ reflexes, about 50 times a second │
-│  reads game memory   │           │  which attack, how far in? roll,  │
-│  holds a virtual pad │ <──────── │  hit, drink or walk               │
-└──────────────────────┘  buttons  │              ^                    │
-                                   │              │ plan               │
-                                   │ model, about every 3 seconds      │
-                                   │  aggressive, balanced or safe     │
-                                   └───────────────────────────────────┘
+```mermaid
+flowchart LR
+    subgraph PS5
+        G[Dark Souls III]
+        A[agent.elf]
+    end
+    subgraph Computer
+        R["Reflexes<br/>about 50 times a second<br/>roll, hit, drink or walk"]
+        M["Strategy model<br/>about every 3 seconds<br/>aggressive, balanced or safe"]
+    end
+    G -- live memory --> A
+    A -- "health, positions, his attack" --> R
+    R -- buttons --> A
+    A -- virtual controller --> G
+    R -- "health, recent hits" --> M
+    M -- plan --> R
 ```
 
 - **Agent** (`agent/agent.c`): a small program on the console. It reads the game's memory and presses buttons.
