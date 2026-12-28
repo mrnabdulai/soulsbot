@@ -1,0 +1,8 @@
+.env
+hits.json
+*.elf
+last-*
+lessons-*.json
+fight.log
+__pycache__/
+.DS_Store
